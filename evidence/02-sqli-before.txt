@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+date: Sun, 29 Nov 2026 16:18:24 GMT
+server: uvicorn
+content-length: 193
+content-type: application/json
+
+[{"id":1,"name":"Dog Lead","category":"Pets"},{"id":2,"name":"Cat Tower","category":"Pets"},{"id":3,"name":"Gift Card","category":"Gifts"},{"id":4,"name":"Secret Prototype","category":"Gifts"}]

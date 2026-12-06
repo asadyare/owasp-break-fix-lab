@@ -1,6 +1,8 @@
 import sqlite3
 
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
 
 app = FastAPI(title="owasp-break-fix-lab")
 
@@ -14,6 +16,13 @@ INSERT INTO products (name, category, released) VALUES
  ('Secret Prototype', 'Gifts', 0);
 """)
 
+NOTES = []
+
+
+class Note(BaseModel):
+    author: str
+    text: str
+
 
 @app.get("/health")
 def health():
@@ -22,7 +31,20 @@ def health():
 
 @app.get("/search")
 def search(category: str):
-    # VULNERABLE ON PURPOSE (Lab 2): user input pasted into SQL
-   sql = "SELECT id, name, category FROM products WHERE category = ? AND released = 1"
-   rows = DB.execute(sql, (category,)).fetchall()
-   return [{"id": r[0], "name": r[1], "category": r[2]} for r in rows]
+    # Fixed in Lab 2: parameterised query, so input is treated as data, not SQL
+    sql = "SELECT id, name, category FROM products WHERE category = ? AND released = 1"
+    rows = DB.execute(sql, (category,)).fetchall()
+    return [{"id": r[0], "name": r[1], "category": r[2]} for r in rows]
+
+
+@app.post("/notes")
+def add_note(note: Note):
+    NOTES.append({"author": note.author, "text": note.text})
+    return {"ok": True}
+
+
+@app.get("/notes", response_class=HTMLResponse)
+def list_notes():
+    # VULNERABLE ON PURPOSE (Lab 3): user input rendered as raw HTML
+    items = "".join(f"<li><b>{n['author']}</b>: {n['text']}</li>" for n in NOTES)
+    return f"<html><body><h1>Notes</h1><ul>{items}</ul></body></html>"

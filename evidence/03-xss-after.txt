@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+date: Sun, 06 Dec 2026 10:50:05 GMT
+server: uvicorn
+content-security-policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'
+content-length: 120
+content-type: text/html; charset=utf-8
+
+<html><body><h1>Notes</h1><ul><li><b>alice</b>: &lt;img src=x onerror=alert(document.domain)&gt;</li></ul></body></html>

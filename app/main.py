@@ -1,7 +1,7 @@
 import html
 import sqlite3
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -16,6 +16,11 @@ INSERT INTO products (name, category, released) VALUES
  ('Gift Card', 'Gifts', 1),
  ('Secret Prototype', 'Gifts', 0);
 """)
+
+ORDERS = {
+    1: {"id": 1, "owner": "alice", "item": "Laptop", "total": 999},
+    2: {"id": 2, "owner": "bob", "item": "Headphones", "total": 89},
+}
 
 NOTES = []
 
@@ -55,3 +60,12 @@ def list_notes():
     )
     page = f"<html><body><h1>Notes</h1><ul>{items}</ul></body></html>"
     return HTMLResponse(page, headers={"Content-Security-Policy": CSP})
+
+
+@app.get("/orders/{order_id}")
+def get_order(order_id: int, user: str = "alice"):
+    # VULNERABLE ON PURPOSE (Lab 4): any logged-in user can read any order by ID
+    order = ORDERS.get(order_id)
+    if order is None:
+        raise HTTPException(status_code=404, detail="not found")
+    return order

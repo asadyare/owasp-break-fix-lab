@@ -64,5 +64,50 @@ I checked the server's response to the `document.write` lab in Burp's HTTP histo
 
 So the server-side output was safe, and the bug lives entirely in the page's JavaScript. A server-side scanner looking for my payload reflected in the HTML would miss it. Evidence: `evidence/03-burp-dom-write-response.png`
 
-## Part B: my own app
-To do: add a notes feature with autoescaping turned off, store a payload as one user and trigger it as another, then fix it with output encoding and a Content-Security-Policy header, with tests for both.
+## Part B: stored XSS in my own app
+
+### What I did
+1. **Planted the bug.** I added a `/notes` feature in `app/main.py`. `POST /notes` stores an author and some text in an in-memory list. `GET /notes` builds the page with an f-string and writes both fields into the HTML with no encoding: `f"<li><b>{n['author']}</b>: {n['text']}</li>"`. Commit `0e0693d`.
+
+2. **Exploited it as two users.** As alice I posted `<img src=x onerror=alert(document.domain)>`. As bob I opened `http://127.0.0.1:8000/notes` in a private window. The alert fired and showed `127.0.0.1`, even though bob never typed the payload. The server log shows why: after bob loaded `/notes`, the browser requested `GET /x` and got a 404. `src=x` is not a real image, so the load fails and the `onerror` handler runs alice's JavaScript in bob's browser. That is stored XSS. Evidence: `evidence/03-xss-before-alert.png`, `evidence/03-xss-before-server-log.png`, `evidence/03-xss-before.txt`
+
+3. **Wrote failing tests.** `tests/test_xss.py` posts a payload, then checks that the raw `<img ...>` is not in the page, that the escaped form `&lt;img ...&gt;` is, and that `GET /notes` sends a `Content-Security-Policy` header containing `default-src 'self'`. Before the fix: 2 failed, 3 passed. The first failure was the raw payload sitting inside the `<li>`. The second was a response with only `content-length` and `content-type`, so no CSP header. Evidence: `evidence/03-xss-tests-failing.png`
+
+4. **Fixed it.** I escape both fields with `html.escape` when they are written into the HTML, and I return the page with a CSP header:
+   ```python
+   CSP = "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'"
+   items = "".join(
+       f"<li><b>{html.escape(n['author'])}</b>: {html.escape(n['text'])}</li>"
+       for n in NOTES
+   )
+   return HTMLResponse(page, headers={"Content-Security-Policy": CSP})
+   ```
+
+5. **Proved the fix.** All 5 tests passed. I posted alice's payload again and opened `/notes` as bob: the payload showed as plain text and no alert appeared. `curl -s -i http://127.0.0.1:8000/notes` now returns `200 OK` (10:50:05 GMT, 6 December 2026, Europe/London) with that `content-security-policy` header, and the body contains `&lt;img src=x onerror=alert(document.domain)&gt;` instead of a live tag. Commit `e091d0b`. Evidence: `evidence/03-xss-tests-passing.png`, `evidence/03-xss-after-page.png`, `evidence/03-xss-after.txt`
+
+```mermaid
+flowchart LR
+    A["alice posts a note"] --> S["/notes stores it"]
+    S --> B["bob opens /notes"]
+    B --> X{"Output encoded?"}
+    X -- no --> R["Browser runs onerror"]
+    X -- yes --> T["Payload shown as text"]
+```
+
+Evidence: `evidence/03-xss-before.txt`, `evidence/03-xss-before-alert.png`, `evidence/03-xss-before-server-log.png`, `evidence/03-xss-tests-failing.png`, `evidence/03-xss-tests-passing.png`, `evidence/03-xss-after.txt`, `evidence/03-xss-after-page.png`
+
+### Questions
+
+**1. What are the three types of XSS, and where does the bug live in each one?**
+Stored XSS is when malicious input is saved in the database (or other storage; in my app, an in-memory list) and served later. Reflected XSS is when the input comes back immediately in the same response. DOM-based XSS is when vulnerable JavaScript in the browser processes untrusted data.
+
+For stored and reflected, the bug is on the server: it writes untrusted data into the HTML without encoding. Stored hits every viewer of the page, with no click needed. Reflected only hits someone who opens a crafted link. For DOM XSS the bug is in client-side JavaScript: it reads a source such as `location.search` into a sink such as `document.write` or `innerHTML`. The server output can be clean, which is what I saw in the PortSwigger `document.write` lab.
+
+**2. Why is escaping output stronger than filtering input?**
+Output escaping makes untrusted data show up as text, not executable code, in the specific place it is written. Input filtering can be bypassed. There are many encodings, case tricks and event handlers, and a filter that blocks `<script>` still misses `<img src=x onerror=...>`, which is the payload I used in the `innerHTML` lab and in this app. Data also arrives by many paths, not only the one form you filter: an API, an import, or a value already in the database. Legitimate text can contain `<` or quotes, so a strict filter either breaks real input or gets relaxed until it is useless. The right escaping also depends on where the data lands (HTML body, an attribute, JavaScript, or a URL), and only the output side knows that.
+
+**3. What does your CSP stop, and what wouldn't it stop if the escaping were removed again?**
+CSP restricts which scripts can execute and where they can load from. It cannot reliably prevent all XSS. My policy is `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'`. Because `script-src 'self'` does not include `'unsafe-inline'`, a modern browser would block the inline `onerror` handler and an inline `<script>` even if I took the escaping out again. It would not stop HTML injection such as a fake login form, defacement, or dangling-markup data theft, because those do not need a script to run. It would also not stop a script served from an allowed origin, for example a `.js` file uploaded onto the same site, or a browser or response that never received the header. In this app the header is only set on `/notes`. Escaping is the fix. CSP is the second layer.
+
+### What I learned
+The tests guard both layers, so CI fails if someone later removes the escaping or the CSP header.

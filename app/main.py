@@ -64,8 +64,8 @@ def list_notes():
 
 @app.get("/orders/{order_id}")
 def get_order(order_id: int, user: str = "alice"):
-    # VULNERABLE ON PURPOSE (Lab 4): any logged-in user can read any order by ID
+    # Fixed in Lab 4: only the owner can read the order
     order = ORDERS.get(order_id)
-    if order is None:
+    if order is None or order["owner"] != user:
         raise HTTPException(status_code=404, detail="not found")
     return order

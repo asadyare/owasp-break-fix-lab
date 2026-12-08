@@ -79,9 +79,15 @@ def internal_admin():
     return {"users": ["alice", "bob", "carlos"], "secret": "lab5-internal-token"}
 
 
+ALLOWED_FETCH_HOSTS = {"example.com"}
+
 @app.get("/fetch")
 def fetch_url(url: str):
-    # VULNERABLE ON PURPOSE (Lab 5): fetches any URL the client gives
+    # Fixed in Lab 5: only allowlisted hosts; no loopback / private targets
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in ("http", "https") or host not in ALLOWED_FETCH_HOSTS:
+        raise HTTPException(status_code=400, detail="url not allowed")
     with urlopen(url, timeout=5) as resp:
         body = resp.read(2000).decode("utf-8", errors="replace")
         status = resp.status

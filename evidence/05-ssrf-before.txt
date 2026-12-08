@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+date: Tue, 08 Dec 2026 16:50:05 GMT
+server: uvicorn
+content-length: 101
+content-type: application/json
+
+{"status":200,"body":"{\"users\":[\"alice\",\"bob\",\"carlos\"],\"secret\":\"lab5-internal-token\"}"}

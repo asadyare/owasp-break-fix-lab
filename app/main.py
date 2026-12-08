@@ -1,5 +1,7 @@
 import html
 import sqlite3
+from urllib.parse import urlparse
+from urllib.request import urlopen
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
@@ -69,3 +71,18 @@ def get_order(order_id: int, user: str = "alice"):
     if order is None or order["owner"] != user:
         raise HTTPException(status_code=404, detail="not found")
     return order
+
+
+@app.get("/internal/admin")
+def internal_admin():
+    # Simulated admin-only page (Lab 5 target)
+    return {"users": ["alice", "bob", "carlos"], "secret": "lab5-internal-token"}
+
+
+@app.get("/fetch")
+def fetch_url(url: str):
+    # VULNERABLE ON PURPOSE (Lab 5): fetches any URL the client gives
+    with urlopen(url, timeout=5) as resp:
+        body = resp.read(2000).decode("utf-8", errors="replace")
+        status = resp.status
+    return {"status": status, "body": body}

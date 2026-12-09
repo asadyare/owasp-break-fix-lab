@@ -1,8 +1,6 @@
 # OWASP Break-Fix Lab
 
-I built this lab to learn how real web vulnerabilities work by breaking my own code and then fixing it. Each bug has a working exploit, a failing test that proves it, a fix, and notes on what I learned.
-
-A small FastAPI app where I planted four OWASP Top 10 bugs, exploited each one, wrote a failing test, fixed it, and then checked whether Semgrep and ZAP would have caught it.
+I built this lab to learn how real web vulnerabilities work by breaking my own code and fixing it. In a small FastAPI app I planted four OWASP Top 10 bugs, exploited each one, wrote a failing test to prove it, fixed it, and then checked whether Semgrep and ZAP would have caught it.
 
 > All tokens and secrets in this repo are fake lab values. Testing was done only on my own machine and on PortSwigger Web Security Academy labs.
 

@@ -1,6 +1,6 @@
 # OWASP Break-Fix Lab
 
-[One or two sentences: what this repo is, and why you built it.]
+I built this lab to learn how real web vulnerabilities work by breaking my own code and then fixing it. Each bug has a working exploit, a failing test that proves it, a fix, and notes on what I learned.
 
 A small FastAPI app where I planted four OWASP Top 10 bugs, exploited each one, wrote a failing test, fixed it, and then checked whether Semgrep and ZAP would have caught it.
 
@@ -9,7 +9,7 @@ A small FastAPI app where I planted four OWASP Top 10 bugs, exploited each one, 
 ## Labs
 
 | Lab | Bug | How I proved it | Fix | Notes |
-|---|---|---|---|---|-
+|---|---|---|---|---|
 | 1 | OWASP Top 10 map | Mapped my earlier findings to the 2025 list | — | [notes/01-owasp-map.md](notes/01-owasp-map.md) |
 | 2 | SQL injection in `/search` | `Gifts' OR 1=1--` leaked an unreleased product | Parameterised query | [notes/02-sqli.md](notes/02-sqli.md) |
 | 3 | Stored XSS in `/notes` | Payload stored by alice ran in bob's browser | `html.escape` + CSP | [notes/03-xss.md](notes/03-xss.md) |
@@ -19,7 +19,9 @@ A small FastAPI app where I planted four OWASP Top 10 bugs, exploited each one, 
 
 ## What I learned
 
-[Three bullets in your own words. The best one is already in your Lab 6 notes: a passing scan doesn't mean the app is secure.]
+- A passing scan does not mean an application is secure. Semgrep and ZAP each caught only one of my four planted bugs, and ZAP only reported it as a warning.
+- Tools can identify technical patterns, but they cannot reliably understand business logic, resource ownership or whether an internal service is exposed. IDOR and SSRF were only found by manual testing.
+- Every fix needs a failing test first. The test proves the bug is real, and it stops the same bug coming back later.
 
 ## Run it
 
@@ -32,7 +34,8 @@ pytest
 
 ## Repo layout
 
-```app/       FastAPI app (vulnerable code lives in the plant commits)
+```
+app/       FastAPI app (vulnerable code lives in the plant commits)
 tests/     pytest security regression tests
 notes/     my write-up for each lab
 evidence/  scan output, curl proofs and screenshots

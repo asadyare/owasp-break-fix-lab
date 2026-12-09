@@ -48,9 +48,37 @@ After it authenticates me, the server should load the requested object and check
 
 ## Part B: IDOR in my own app
 
-Still to do:
-1. Plant an IDOR bug in `GET /orders/{id}` in my FastAPI app, so any logged-in user can read any order by changing the number in the URL.
-2. Exploit it as alice by reading bob's order.
-3. Write a test that fails while the bug is present.
-4. Fix it with an ownership check.
-5. Prove the fix: the test passes, and alice can no longer read bob's order.
+### What I did
+1. **Planted the bug.** I added an in-memory `ORDERS` dict in `app/main.py`: order 1 is alice's Laptop (999) and order 2 is bob's Headphones (89). `GET /orders/{order_id}?user=...` used the `user` query parameter as a stand-in for the logged-in user, because this lab has no real session. The endpoint looked the order up by ID and returned it, with no ownership check. Commit `ff3075c`.
+
+2. **Exploited it.** As alice I requested bob's order: `curl -s -i "http://127.0.0.1:8000/orders/2?user=alice"`. The response was `200 OK` (13:34:56 GMT, 6 December 2026, Europe/London) with `{"id":2,"owner":"bob","item":"Headphones","total":89}`. I only changed the ID in the URL. Evidence: `evidence/04-idor-before.txt`
+
+3. **Wrote failing tests.** `tests/test_idor.py` has two cases. `test_user_cannot_read_another_users_order` sends `GET /orders/2` as alice and expects 403 or 404. `test_owner_can_read_own_order` sends `GET /orders/1` as alice and expects 200 with `"owner": "alice"`. Before the fix: 1 failed, 6 passed. The failure was `assert 200 in (403, 404)`. The owner test already passed, because alice can still read her own order. Evidence: `evidence/04-idor-tests-failing.png`
+
+4. **Fixed it.** I look the order up, then return 404 if it is missing or if `order["owner"]` is not the caller:
+   ```python
+   @app.get("/orders/{order_id}")
+   def get_order(order_id: int, user: str = "alice"):
+       # Fixed in Lab 4: only the owner can read the order
+       order = ORDERS.get(order_id)
+       if order is None or order["owner"] != user:
+           raise HTTPException(status_code=404, detail="not found")
+       return order
+   ```
+   I used 404 rather than 403 on purpose, so an attacker can't tell that order 2 exists.
+
+5. **Proved the fix.** All 7 tests passed. The same alice request now returns `404 Not Found` (13:51:41 GMT, 6 December 2026, Europe/London) with `{"detail":"not found"}`. As bob, `GET /orders/2?user=bob` still returns `200 OK` with his Headphones order, so the owner still has access. Commit `2f51beb`. Evidence: `evidence/04-idor-tests-passing.png`, `evidence/04-idor-after.txt`, `evidence/04-idor-after-owner.txt`
+
+```mermaid
+flowchart LR
+    A["alice requests /orders/2"] --> B{"order.owner == user?"}
+    B -- no check --> C["200: bob's Headphones"]
+    B -- owner check --> D["404 not found"]
+```
+
+Evidence: `evidence/04-idor-before.txt`, `evidence/04-idor-tests-failing.png`, `evidence/04-idor-tests-passing.png`, `evidence/04-idor-after.txt`, `evidence/04-idor-after-owner.txt`
+
+One honest limitation: in this lab the user comes from a query parameter I control. In a real app the user would come from the verified session or JWT, like in my Stage 2 jwt-auth-lab, never from a query param the client sends. The ownership check itself is the same.
+
+### What I learned
+The owner-can-read test matters as much as the attacker test, so a fix that just blocks everyone doesn't pass.

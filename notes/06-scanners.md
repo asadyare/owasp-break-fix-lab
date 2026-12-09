@@ -12,7 +12,7 @@
 - I checked out each plant commit with `git worktree add` and scanned it on its own port, so every tool saw the vulnerable code rather than the fixed code.
 
 | Plant | Commit | Bug |
-|---|---|---|
+|---|---|---|----
 | SQLi | `f9b9f0d` | f-string query in `/search` |
 | Stored XSS | `0e0693d` | unescaped notes in `/notes` |
 | IDOR | `ff3075c` | no ownership check in `/orders` |
@@ -21,7 +21,7 @@
 ## Results
 
 | Bug | Me | Semgrep | ZAP | Why the tool missed it |
-|---|---|---|---|---|
+|---|---|---|---|---|--
 | SQLi | ✅ | ✅ two rules on line 27 (`formatted-sql-query`, `sqlalchemy-execute-raw-query`) | ⚠️ 40018 SQL Injection, but only as WARN (`?category='` returned 500) | ZAP found it, but a WARN wouldn't fail CI without a rules file |
 | Stored XSS | ✅ | ❌ 0 findings | ❌ only "CSP Header Not Set" on `/notes` | ZAP's payloads were stored raw but weren't `<script>` payloads, so it never confirmed the XSS. Semgrep has no rule for my HTML string building |
 | IDOR | ✅ | ❌ 0 findings | ❌ | The code is valid. Knowing that alice shouldn't see bob's order is business logic |

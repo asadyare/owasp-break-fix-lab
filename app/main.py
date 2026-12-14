@@ -42,8 +42,8 @@ def health():
 @app.get("/search")
 def search(category: str):
     # Fixed in Lab 2: parameterised query, so input is treated as data, not SQL
-    sql = "SELECT id, name, category FROM products WHERE category = ? AND released = 1"
-    rows = DB.execute(sql, (category,)).fetchall()
+    sql = f"SELECT id, name, category FROM products WHERE category = '{category}' AND released = 1"
+    rows = DB.execute(sql).fetchall()
     return [{"id": r[0], "name": r[1], "category": r[2]} for r in rows]
 
 

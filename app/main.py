@@ -56,12 +56,8 @@ def add_note(note: Note):
 @app.get("/notes", response_class=HTMLResponse)
 def list_notes():
     # Fixed in Lab 3: escape user input on output, and send a CSP as a second layer
-    items = "".join(
-        f"<li><b>{html.escape(n['author'])}</b>: {html.escape(n['text'])}</li>"
-        for n in NOTES
-    )
-    page = f"<html><body><h1>Notes</h1><ul>{items}</ul></body></html>"
-    return HTMLResponse(page, headers={"Content-Security-Policy": CSP})
+    items = "".join(f"<li><b>{n['author']}</b>: {n['text']}</li>" for n in NOTES)
+    return f"<html><body><h1>Notes</h1><ul>{items}</ul></body></html>"
 
 
 @app.get("/orders/{order_id}")

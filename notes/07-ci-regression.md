@@ -19,9 +19,11 @@ My first Semgrep run failed with 118 findings. When I grouped them by file and r
 | Broken fix | My prediction | pytest | Semgrep | gitleaks | Blocked? |
 |---|---|---|---|---|---|
 | SQLi | pytest and Semgrep both fail, because Semgrep caught the f-string query in Lab 6 | fail | pass | pass | no |
-| XSS | Only pytest fails. Semgrep missed my HTML string building in Lab 6 | | | | |
-| IDOR | Only pytest fails. No scanner understands ownership | | | | |
-| SSRF | Only pytest fails. My `# nosemgrep` comment will hide the `urlopen` finding even with the allowlist gone | | | | |
-| Fake secret | Only gitleaks fails. My tests don't look for secrets | | | | |
+| XSS | Only pytest fails. Semgrep missed my HTML string building in Lab 6 | fail | pass | pass | no |
+| IDOR | Only pytest fails. No scanner understands ownership | fail | pass | pass | no |
+| SSRF | Only pytest fails. My `# nosemgrep` comment will hide the `urlopen` finding even with the allowlist gone | fail | pass | pass | no |
+| Fake secret | Only gitleaks fails. My tests don't look for secrets | pass | pass | fail | no |
 
-**SQLi gate gap:** CI Semgrep passed on `break/sqli` because `p/python` and `p/owasp-top-ten` (156 rules) do not include the formatted-SQL rules that `auto` ran in Lab 6. When I tighten the gate after all five breaks, I will add the two pinned rules (`r/python.lang.security.audit.formatted-sql-query.formatted-sql-query` and `r/python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query`) instead of `p/default`, because they keep CI repeatable and avoid pulling in 290 unchosen rules that would turn `main` red on `urlopen`.
+**Where my predictions were off:**
+- **SQLi gate gap:** CI Semgrep passed on `break/sqli` because `p/python` and `p/owasp-top-ten` (156 rules) do not include the formatted-SQL rules that `auto` ran in Lab 6. When I tighten the gate after all five breaks, I will add the two pinned rules (`r/python.lang.security.audit.formatted-sql-query.formatted-sql-query` and `r/python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query`) instead of `p/default`, because they keep CI repeatable and avoid pulling in 290 unchosen rules that would turn `main` red on `urlopen`.
+- **SSRF reason:** The outcome matched, but for a different reason than I predicted. `main` did not actually have a `# nosemgrep` comment on `urlopen`, and CI Semgrep passed because `p/python` and `p/owasp-top-ten` do not include `dynamic-urllib-use-detected`.

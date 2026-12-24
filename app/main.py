@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 app = FastAPI(title="owasp-break-fix-lab")
-
+FAKE_AWS_KEY = "AKIAFAKEKEY987654321"
 DB = sqlite3.connect(":memory:", check_same_thread=False)
 DB.executescript("""
 CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, category TEXT, released INTEGER);

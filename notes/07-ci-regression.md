@@ -27,3 +27,12 @@ My first Semgrep run failed with 118 findings. When I grouped them by file and r
 **Where my predictions were off:**
 - **SQLi gate gap:** CI Semgrep passed on `break/sqli` because `p/python` and `p/owasp-top-ten` (156 rules) do not include the formatted-SQL rules that `auto` ran in Lab 6. When I tighten the gate after all five breaks, I will add the two pinned rules (`r/python.lang.security.audit.formatted-sql-query.formatted-sql-query` and `r/python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query`) instead of `p/default`, because they keep CI repeatable and avoid pulling in 290 unchosen rules that would turn `main` red on `urlopen`.
 - **SSRF reason:** The outcome matched, but for a different reason than I predicted. `main` did not actually have a `# nosemgrep` comment on `urlopen`, and CI Semgrep passed because `p/python` and `p/owasp-top-ten` do not include `dynamic-urllib-use-detected`.
+
+**Before and after (tightening the gate):**
+After adding the two pinned SQLi rules to `.github/workflows/security.yml` and merging `main` into `break/sqli`, `main` stayed green while `break/sqli` failed both `tests` and `semgrep`. That closed the SQLi gap I found in Part B without pulling in 290 unchosen rules from `p/default`.
+
+## Part C: enforcing the gate
+
+![Blocked PR merge box](../evidence/07-pr-blocked.png)
+
+Red CI checks alone are only advisory—without branch protection, anyone can still click Merge. Turning on the `protect-main` ruleset with all four checks required (`tests`, `semgrep`, `gitleaks`, `pip-audit`) and an empty bypass list means even as the repo owner I cannot merge a failing PR, so the gate actually blocks regressions.

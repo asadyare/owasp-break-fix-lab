@@ -18,7 +18,7 @@ jobs:
     container: semgrep/semgrep
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: semgrep scan --config p/python --config p/owasp-top-ten --error
+      - run: semgrep scan --config p/python --config p/owasp-top-ten --config r/python.lang.security.audit.formatted-sql-query.formatted-sql-query --config r/python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query --error
 
   gitleaks:
     runs-on: ubuntu-latest

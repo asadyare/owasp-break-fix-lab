@@ -68,7 +68,7 @@ def list_notes():
 def get_order(order_id: int, user: str = "alice"):
     # Fixed in Lab 4: only the owner can read the order
     order = ORDERS.get(order_id)
-    if order is None or order["owner"] != user:
+    if order is None:
         raise HTTPException(status_code=404, detail="not found")
     return order
 

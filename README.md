@@ -1,5 +1,7 @@
 # OWASP Break-Fix Lab
 
+[![security](https://github.com/asadyare/owasp-break-fix-lab/actions/workflows/security.yml/badge.svg)](https://github.com/asadyare/owasp-break-fix-lab/actions/workflows/security.yml) ![Stage 3 progress](https://img.shields.io/badge/labs-7%2F7%20done-brightgreen)
+
 I built this lab to learn how real web vulnerabilities work by breaking my own code and fixing it. In a small FastAPI app I planted four OWASP Top 10 bugs, exploited each one, wrote a failing test to prove it, fixed it, and then checked whether Semgrep and ZAP would have caught it.
 
 > All tokens and secrets in this repo are fake lab values. Testing was done only on my own machine and on PortSwigger Web Security Academy labs.
@@ -14,6 +16,7 @@ I built this lab to learn how real web vulnerabilities work by breaking my own c
 | 4 | IDOR in `/orders` | alice read bob's order 2 | Ownership check, 404 | [notes/04-idor.md](notes/04-idor.md) |
 | 5 | SSRF in `/fetch` | Fetched `/internal/admin` and its token | Scheme and host allowlist | [notes/05-ssrf.md](notes/05-ssrf.md) |
 | 6 | Scanners vs me | Semgrep caught 1 of 4, ZAP 1 of 4 (as WARN) | CI plan | [notes/06-scanners.md](notes/06-scanners.md) |
+| 7 | CI security gates and regression testing | Five intentional break branches tested `pytest`, Semgrep, and gitleaks | Pinned SHA workflow, pinned SQLi Semgrep rules, `protect-main` ruleset | [notes/07-ci-regression.md](notes/07-ci-regression.md) |
 
 ## What I learned
 
